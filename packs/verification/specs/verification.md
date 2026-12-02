@@ -20,8 +20,9 @@
 4. **截圖**：每個案例至少一張關鍵畫面，存到 `shots/`，檔名 `NN-說明.jpg`；怎麼拍依專案檔的「截圖方式」（Unity 見 `verification-unity.md`）。
    只在對話中看過、沒存成檔的畫面不算截圖，該案例不可標 `pass`。
    **畫面不可含密鑰、token、個資**；避不開就先遮蔽再存。
+   工具只能存 PNG 時照存，再跑 `python .agent/scripts/shrink_shots.py <id>` 轉成 JPG（長邊 1280、品質 80），會一併改 meta.json 的路徑。
 5. **比對與分析**：寫下實際結果，判定 `pass / fail / blocked`；過程中看到的其他毛病記進 `findings`。
-6. **產生報告**：`python .agent/scripts/build_verification.py`，產生該次與總表的 HTML。
+6. **產生報告**：先確認 `shots/` 沒有剩下的 PNG，再跑 `python .agent/scripts/build_verification.py`，產生該次與總表的 HTML。
 7. **回報用戶**：附總結、各案例結果、發現的問題，以及報告路徑 `verification/<id>/index.html`。
 
 修好 `findings` 後，開新的一次驗收複驗，再回頭更新原項目的 `status`、`fix_commit`、`recheck` 並重新產生報告；案例的原始結果不改。

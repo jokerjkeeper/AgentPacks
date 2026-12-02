@@ -23,7 +23,8 @@
 
 ## 3. 存放
 
-- 檔名照 `verification.md`：`shots/NN-說明`；Unity 擷取為 PNG，副檔名用 `.png` 即可，不必轉 jpg。
+- 檔名照 `verification.md`：`shots/NN-說明.jpg`。Unity 擷取只出 PNG：先存成 `NN-說明.png`，拍完跑 `python .agent/scripts/shrink_shots.py <id>` 轉成 JPG 並縮圖，meta.json 的路徑會一併改好。
+- 擷取尺寸照專案解析度（例 1920×1080）存，縮圖交給腳本；不要為了檔案小直接用小尺寸擷取，UI 細節會糊。
 - `capture_game_view` 的 `save_path` 是**相對 Unity 專案根目錄**；Unity 專案在 repo 子目錄（例 `client/`）時，改用 `screenshot` 的絕對路徑 `output`，或先存到 Unity 專案內的 `Temp/` 再搬到 `verification/<id>/shots/`。
 - 不要把截圖存進 `Assets/`（會被匯入成資產、產生 `.meta`）。
 - 版控與否依 `verification-project.md` 的「版控」。
