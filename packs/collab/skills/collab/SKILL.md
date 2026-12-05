@@ -4,7 +4,7 @@ description: 協作動態（TaskHub）：/collab start 開啟後由 AI 依需求
 argument-hint: start [要做什麼] | end | status | check [--feature 模組/功能] | claim "標題" --feature 模組/功能
 disable-model-invocation: true
 allowed-tools: Bash(python .agent/capabilities/skills/collab/collab.py:*)
-version: 1.0.0
+version: 1.0.1
 origin: taskhub
 hooks:
   UserPromptSubmit:

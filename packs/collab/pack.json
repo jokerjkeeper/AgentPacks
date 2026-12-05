@@ -2,7 +2,7 @@
   "schema": 2,
   "id": "collab",
   "name": "協作動態（誰在做什麼 / 撞車提醒）",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "updated": "2026-12-05",
   "description": "collab skill：/collab start 後由 AI 宣告這次要改的「模組/功能」，回報到 TaskHub / WePages 協作動態頁，與他人同功能 / 同模組 / 同檔 / 已認領時提醒；/collab end 或關閉 Claude 自動結束。hook 寫在 SKILL.md frontmatter，只在呼叫過 /collab 的 session 掛上，不改 settings.json。需 .claude/api.conf（由 taskhub 或 wepages pack 建立）且伺服器提供 /api/collab/*；modules.json、features.json、wiki-game/_INDEX.md、.agent/roles.json 皆選用。",
   "tags": ["collab", "taskhub", "wepages", "team"],

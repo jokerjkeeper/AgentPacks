@@ -88,17 +88,41 @@ def git(cwd, *args):
     return r.stdout.decode('utf-8', errors='replace')
 
 
+def _project_root(start, git_top):
+    """專案根目錄：從 start 往上找到 git 根為止，第一個有 .agent/ 或 .claude/api.conf 的目錄；
+    都沒有就用 git 根。monorepo 子專案（例如 Program/wepages）因此讀得到自己的 api.conf 與詞表。"""
+    g = os.path.normcase(os.path.normpath(git_top))
+    d = os.path.normpath(os.path.abspath(start))
+    if not (os.path.normcase(d) == g or os.path.normcase(d).startswith(g.rstrip('\\/') + os.sep)):
+        return os.path.normpath(git_top)
+    while True:
+        if os.path.isdir(os.path.join(d, '.agent')) or os.path.isfile(os.path.join(d, '.claude', 'api.conf')):
+            return d
+        if os.path.normcase(d) == g:
+            return d
+        parent = os.path.dirname(d)
+        if parent == d:
+            return os.path.normpath(git_top)
+        d = parent
+
+
 def repo_info(cwd):
-    top = git(cwd, 'rev-parse', '--show-toplevel')
-    if not top:
+    """top = 專案根目錄（讀設定、詞表、算相對路徑都用它）；git_top = git 根。
+    子專案的 repo 身分 = remote + 子目錄（例如 github.com/x/prg/wepages），不跟同 repo 其他子專案混在一起。"""
+    git_top = git(cwd, 'rev-parse', '--show-toplevel')
+    if not git_top:
         return None
-    top = top.strip()
-    remote = (git(top, 'remote', 'get-url', 'origin') or '').strip()
+    git_top = os.path.normpath(git_top.strip())
+    top = _project_root(cwd, git_top)
+    remote = (git(git_top, 'remote', 'get-url', 'origin') or '').strip()
     if not remote:
-        remotes = (git(top, 'remote') or '').split()
+        remotes = (git(git_top, 'remote') or '').split()
         if remotes:
-            remote = (git(top, 'remote', 'get-url', remotes[0]) or '').strip()
-    return {'top': top, 'remote': remote, 'name': os.path.basename(top.rstrip('/\\'))}
+            remote = (git(git_top, 'remote', 'get-url', remotes[0]) or '').strip()
+    sub = os.path.relpath(top, git_top).replace('\\', '/')
+    if sub not in ('', '.') and remote:
+        remote = re.sub(r'\.git/?$', '', remote.rstrip('/')) + '/' + sub
+    return {'top': top, 'git_top': git_top, 'remote': remote, 'name': os.path.basename(top.rstrip('/\\'))}
 
 
 def repo_ref(info):

@@ -58,6 +58,8 @@ launcher「Agent 套件」安裝 collab pack 後放在專案的 `.agent/capabili
 
 - **完全不碰使用者設定**：hook 寫在 skill 的 frontmatter，只有呼叫過 `/collab` 的 session 才會掛上；沒 `start`（或已 `end`）時 hook 立刻結束。
 - **連線**：`<repo>/.claude/api.conf` 的 `WEPAGES_URL`、`WEPAGES_TOKEN`；可用環境變數 `COLLAB_URL`、`COLLAB_TOKEN` 覆蓋。
+- **專案根目錄**：從目前目錄往上找到 git 根為止，第一個有 `.agent/` 或 `.claude/api.conf` 的目錄（monorepo 子專案也讀得到自己的設定與詞表）；
+  子專案的 repo 身分是 remote 加上子目錄（例如 `github.com/x/prg/wepages`），不會跟同 repo 的其他子專案混在一起。
 - 需要 Python 3.8+（指令用 `python`，與 `/role` 相同）。
 
 ## 放進其他專案
