@@ -18,6 +18,7 @@ Launcher 預設從本 GitHub repo 取得最新 pack，並內建一份快照供�
 | `taskhub` | TaskHub 工單（項目綁定） | `.claude/api.conf` + `.agent/spec/wepages.md`，綁定整個 TaskHub 項目 |
 | `wepages` | WePages 工單（task 綁定） | `.claude/api.conf` + `.agent/spec/wepages.md`，綁定 `WEPAGES_TASK_IDS` 白名單；與 taskhub 寫同一組檔案，擇一 |
 | `wp-skills` | 工單指令 | `wp` `wp-verify` `wp-attach` `wp-cleanup` `auto-execute` skill；搭配 taskhub 或 wepages |
+| `collab` | 協作動態（選裝） | `collab` skill（`collab.py` hook / CLI / 背景守護）：`/collab start` 後回報這次範圍、撞車提醒；hook 在 SKILL.md frontmatter，只在呼叫過 `/collab` 的 session 生效；需 taskhub 或 wepages 的 `api.conf`，伺服器要有 `/api/collab/*` |
 | `verification` | 畫面驗收（選裝） | `ui-verify` skill、`.agent/spec/verification.md`（通用流程）、`verification-project.md`（seed，專案環境與例外）、`.agent/scripts/build_verification.py`；紀錄與 HTML 報告放 `verification/` |
 | `doc-tools` | 文件 / 圖表工具（選裝） | `architecture` `export-arch-html` `docs-viewer` `ppt` `blog` `export-math` `load-math` skill；產出放 `.agent/` |
 | `unity-cli` | Unity CLI / Editor MCP | `unity pipeline install`（`com.unity.pipeline`）、CLAUDE.md 使用說明、`unity-inspector` 唯讀 subagent；可選在 `.mcp.json` 固定本專案的 `unity-editor-mcp`（Claude Code 專屬） |
