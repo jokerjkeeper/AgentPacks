@@ -1,7 +1,8 @@
 """Build the visual verification reports under verification/.
 
 Each run lives in verification/ver_<YYYYMMDD>_<NN>_<slug>/ with a meta.json (cases,
-steps, expected/actual, result, screenshots, findings, optional tests) and its screenshots in shots/.
+steps, expected/actual, result, screenshots, findings with cause / suggested fix / related files,
+an optional ordered fix plan, optional tests) and its screenshots in shots/.
 This script writes, from those meta.json files only:
 
     verification/ver_.../index.html   one run: cases with screenshots and findings
@@ -57,6 +58,10 @@ table { width:100%; border-collapse:collapse; }
 th, td { text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); vertical-align:top; }
 th { font-size:12px; color:var(--muted); font-weight:600; }
 .counts { display:flex; gap:6px; flex-wrap:wrap; }
+.fix { margin-top:6px; padding:6px 10px; border-left:3px solid #2563eb; background:rgba(37,99,235,.06); border-radius:4px; }
+.cause { margin-top:4px; color:var(--muted); font-size:13px; }
+.files { margin-top:4px; font-size:12px; }
+.plan li { margin:4px 0; }
 """
 
 
@@ -78,6 +83,20 @@ def finding_status(item: dict) -> str:
     if item.get("recheck"):
         run = html.escape(item["recheck"])
         parts.append(f'<br><a href="../{run}/index.html">{run}</a>')
+    return "".join(parts)
+
+
+def finding_body(item: dict) -> str:
+    """The problem, then (when written) its cause, the suggested fix and the files to change."""
+    esc = html.escape
+    parts = [esc(item.get("text", ""))]
+    if item.get("cause"):
+        parts.append(f'<div class="cause">原因：{esc(item["cause"])}</div>')
+    if item.get("suggestion"):
+        parts.append(f'<div class="fix">修正建議：{esc(item["suggestion"])}</div>')
+    files = item.get("files") or []
+    if files:
+        parts.append('<div class="files">' + " ".join(f"<code>{esc(path)}</code>" for path in files) + "</div>")
     return "".join(parts)
 
 
@@ -121,11 +140,18 @@ def run_report(meta: dict) -> str:
             f'<dt>實際</dt><dd>{esc(case.get("actual", ""))}</dd></dl>'
             + (f'<div class="shots">{shots}</div>' if shots else "") + '</div>')
     findings = meta.get("findings", [])
+    plan = meta.get("fixPlan", [])
+    if plan:
+        items = "".join(
+            f'<li>{esc(step.get("text", "")) if isinstance(step, dict) else esc(str(step))}'
+            + (f' <span class="muted">（{esc("、".join(step.get("findings", [])))}）</span>'
+               if isinstance(step, dict) and step.get("findings") else "") + '</li>' for step in plan)
+        parts.append(f'<div class="card"><h2>建議處理順序</h2><ol class="plan">{items}</ol></div>')
     if findings:
         rows = "".join(
             f'<tr><td>{esc(item["id"])}</td><td>{chip(*SEVERITY.get(item.get("severity", "low"), ("?", "#6b7280")))}</td>'
-            f'<td>{esc(item["text"])}</td><td>{finding_status(item)}</td></tr>' for item in findings)
-        parts.append(f'<div class="card"><h2>發現的問題</h2><table><tr><th>編號</th><th>嚴重度</th><th>內容</th><th>狀態</th></tr>{rows}</table></div>')
+            f'<td>{finding_body(item)}</td><td>{finding_status(item)}</td></tr>' for item in findings)
+        parts.append(f'<div class="card"><h2>發現的問題與修正建議</h2><table><tr><th>編號</th><th>嚴重度</th><th>內容／原因／修正建議</th><th>狀態</th></tr>{rows}</table></div>')
     return page(meta["title"], "".join(parts))
 
 

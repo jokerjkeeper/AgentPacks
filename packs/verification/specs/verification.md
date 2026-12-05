@@ -22,6 +22,9 @@
    **畫面不可含密鑰、token、個資**；避不開就先遮蔽再存。
    工具只能存 PNG 時照存，再跑 `python .agent/scripts/shrink_shots.py <id>` 轉成 JPG（長邊 1280、品質 80），會一併改 meta.json 的路徑。
 5. **比對與分析**：寫下實際結果，判定 `pass / fail / blocked`；過程中看到的其他毛病記進 `findings`。
+   - **每個問題都附修正建議**：`suggestion` 寫怎麼修、改哪個行為（具體到可以直接動工）；查得到原因就寫 `cause`，相關程式寫 `files`（`路徑:行號`）。只是推測時寫明「推測」，不要寫成定論。
+   - 兩個以上問題時，在 `fixPlan` 排建議處理順序（先修影響大、改動小的），每步標對應的 finding id。
+   - 驗收的目的是給出可以接著修的清單：回報用戶時直接附上建議順序，問要從哪一項開始。
 6. **產生報告**：先確認 `shots/` 沒有剩下的 PNG，再跑 `python .agent/scripts/build_verification.py`，產生該次與總表的 HTML。
 7. **回報用戶**：附總結、各案例結果、發現的問題，以及報告路徑 `verification/<id>/index.html`。
 
@@ -50,7 +53,8 @@ verification/
 | `environment` | 網址、帳號、輸入檔、花費等（鍵值自由，不寫密碼） |
 | `tests[]` | 選填：`name` `command` `result`（`pass` / `fail` / `blocked`）`summary` |
 | `cases[]` | `id` `title` `steps[]` `expected` `actual` `result` `shots[]`（相對路徑） |
-| `findings[]` | `id` `severity`（`high` / `medium` / `low`）`text`；選填 `status`（`open` / `fixed` / `verified` / `wontfix`，省略視為 `open`）、`fix_commit`、`recheck`（複驗的驗收 id） |
+| `findings[]` | `id` `severity`（`high` / `medium` / `low`）`text` `suggestion`（修正建議）；選填 `cause`（原因）、`files[]`（相關檔案 `路徑:行號`）、`status`（`open` / `fixed` / `verified` / `wontfix`，省略視為 `open`）、`fix_commit`、`recheck`（複驗的驗收 id） |
+| `fixPlan[]` | 選填：建議處理順序，每項 `text`（做什麼）`findings[]`（對應的 finding id） |
 
 ## 5. 與 wp-verify 的分工
 

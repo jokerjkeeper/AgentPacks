@@ -2,9 +2,9 @@
   "schema": 2,
   "id": "verification",
   "name": "畫面驗收（實跑 → 截圖 → 報告）",
-  "version": "1.2.0",
-  "updated": "2026-12-02",
-  "description": "使用者看得到的功能完成後的驗收流程：跑測試、列案例、實際操作、截圖、比對分析，寫成 verification/ver_*/meta.json 並產生 HTML 報告與總表。附 ui-verify skill、報告產生腳本與截圖縮圖腳本（PNG 轉 JPG、長邊 1280）；網址、測試帳號、截圖方式（網頁 / Unity）、截圖是否進 git 等差異寫在專案自有的 verification-project.md；Unity 專案的擷取方式見 verification-unity.md。適合有畫面可操作的專案；工單驗收組仍由 wp-skills 的 wp-verify 處理。",
+  "version": "1.3.0",
+  "updated": "2026-12-05",
+  "description": "使用者看得到的功能完成後的驗收流程：跑測試、列案例、實際操作、截圖、比對分析，每個問題附原因與修正建議、排建議處理順序，寫成 verification/ver_*/meta.json 並產生 HTML 報告與總表。附 ui-verify skill、報告產生腳本與截圖縮圖腳本（PNG 轉 JPG、長邊 1280）；網址、測試帳號、截圖方式（網頁 / Unity）、截圖是否進 git 等差異寫在專案自有的 verification-project.md；Unity 專案的擷取方式見 verification-unity.md。適合有畫面可操作的專案；工單驗收組仍由 wp-skills 的 wp-verify 處理。",
   "tags": ["verification", "ui", "qa"],
   "requires_packs": ["agent-env"],
   "requires_tools": [
