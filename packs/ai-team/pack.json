@@ -1,0 +1,36 @@
+{
+  "schema": 2,
+  "id": "ai-team",
+  "name": "AI 團隊研討會（選裝）",
+  "version": "0.1.0",
+  "updated": "2026-12-09",
+  "description": "多個 AI 角色（主持人、系統企劃、玩家、市場分析、主程式）在聊天室輪流發言、互相回應與提問，主持人每輪小結，最後產出討論結論（討論模式）或可行性判定（評估模式）。每個角色被 @ 時由 agent_loop.py 啟動一次 claude -p，平常只長輪詢不耗 token。需要另外架設的聊天服務（bot token、/api/mentions/wait、chat MCP），bot 可跨專案共用、各專案用自己的房間。角色檔與規則是 seed，安裝後歸專案所有。",
+  "tags": ["team", "discussion", "chat", "design"],
+  "requires_packs": ["agent-env"],
+  "requires_tools": [
+    { "name": "python", "cmd": "python --version", "hint": "team.py / agent_loop.py 需要 Python 3.8+（只用標準庫）" },
+    { "name": "node", "cmd": "node --version", "hint": "chat MCP server 用 node 執行" },
+    { "name": "claude", "cmd": "claude --version", "hint": "角色發言用 Claude Code headless（claude -p）" }
+  ],
+  "params": [
+    { "key": "chat_base_url", "label": "聊天服務網址", "type": "string", "default": "http://localhost:3268", "help": "聊天後端（不是前端）網址", "required": true },
+    { "key": "chat_token_dir", "label": "bot token 目錄", "type": "string", "default": "J:/Git/chat/apps/backend/data/bot-tokens", "help": "放 <角色id>.token 的資料夾（聊天服務 pnpm bot create --out 的位置）", "required": true },
+    { "key": "chat_mcp_js", "label": "chat MCP 路徑", "type": "string", "default": "J:/Git/chat/apps/chat-mcp/dist/index.js", "help": "聊天服務 pnpm build:mcp 產生的 dist/index.js", "required": true },
+    { "key": "room", "label": "聊天室名稱", "type": "string", "default": "{{dirname}}-team", "help": "本專案專用的房間；執行器只處理這個房間的 @", "required": true },
+    { "key": "runs_dir", "label": "議題資料夾", "type": "string", "default": "design/ai-team/runs", "help": "每個議題一個子資料夾（相對專案根目錄）", "required": true }
+  ],
+  "presets": {},
+  "legacy": [],
+  "skills": ["ai-team"],
+  "specs": [],
+  "files": [
+    { "path": ".agent/ai-team.json", "mode": "seed", "template": true, "sync": ["chat_base_url", "chat_token_dir", "chat_mcp_js", "room", "runs_dir"] },
+    { "path": ".agent/team/README.md", "mode": "seed" },
+    { "path": ".agent/team/lead-designer.md", "mode": "seed" },
+    { "path": ".agent/team/system-designer.md", "mode": "seed" },
+    { "path": ".agent/team/player.md", "mode": "seed" },
+    { "path": ".agent/team/market-analyst.md", "mode": "seed" },
+    { "path": ".agent/team/lead-programmer.md", "mode": "seed" }
+  ],
+  "post_install": []
+}

@@ -1,0 +1,10 @@
+{
+  "_note": "AgentPacks ai-team 設定（seed，歸專案所有）。chat_* 以 Agent 套件參數同步；roles 增刪後要在聊天服務建對應的 bot，並在 .agent/team/ 加角色檔。",
+  "chat_base_url": {{chat_base_url}},
+  "chat_token_dir": {{chat_token_dir}},
+  "chat_mcp_js": {{chat_mcp_js}},
+  "room": {{room}},
+  "host": "lead-designer",
+  "roles": ["lead-designer", "system-designer", "player", "market-analyst", "lead-programmer"],
+  "runs_dir": {{runs_dir}}
+}
