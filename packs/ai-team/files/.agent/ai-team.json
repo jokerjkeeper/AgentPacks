@@ -6,5 +6,9 @@
   "room": {{room}},
   "host": "lead-designer",
   "roles": ["lead-designer", "system-designer", "player", "market-analyst", "lead-programmer"],
-  "runs_dir": {{runs_dir}}
+  "runs_dir": {{runs_dir}},
+  "model": {{model}},
+  "models": {},
+  "terminal": "auto",
+  "debounce_seconds": 3
 }
