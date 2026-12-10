@@ -374,10 +374,26 @@ class RoleRunner:
         except (urllib.error.URLError, TimeoutError, RuntimeError, OSError) as error:
             log(self.role, f"讀房間訊息失敗：{error}")
             return False
-        if not self.session.ask(prompt):
-            return False
+        senders = sorted({m.get("message", {}).get("senderName", "?") for m in mentions})
+        self.set_presence("thinking", "回覆 " + "、".join(f"@{name}" for name in senders))
+        try:
+            if not self.session.ask(prompt):
+                return False
+        finally:
+            self.set_presence("idle")
         self.seen_file.write_text(json.dumps(seen), encoding="utf-8")
         return True
+
+    def set_presence(self, status: str, text: str = "") -> None:
+        """回報聊天室的在線狀態（idle／thinking／offline）；舊版聊天服務沒有這個 API 時略過。"""
+        body = {"status": status, **({"text": text[:200]} if text else {})}
+        request = urllib.request.Request(
+            f"{self.base_url}/api/presence", data=json.dumps(body).encode("utf-8"), method="POST",
+            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+        try:
+            urllib.request.urlopen(request, timeout=5).close()
+        except (urllib.error.URLError, TimeoutError, OSError):
+            pass
 
     # ── 主迴圈 ────────────────────────────────────────────────
 
@@ -399,6 +415,7 @@ class RoleRunner:
             self._loop(once)
         finally:
             self.session.close()
+            self.set_presence("offline")  # 最後一個請求：之後再發請求會被視為重新上線
             self.pid_file.unlink(missing_ok=True)
             (STATE_DIR / f"{self.role}.stop").unlink(missing_ok=True)
 
@@ -407,6 +424,7 @@ class RoleRunner:
         cursor = self.load_cursor()
         failures = 0
         log(self.role, f"等待中（房間 {self.room}，模型 {self.model}）")
+        self.set_presence("idle")
         while not self.should_stop():
             try:
                 data = self.fetch_after(cursor, WAIT_SECONDS)

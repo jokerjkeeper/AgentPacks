@@ -2,7 +2,7 @@
   "schema": 2,
   "id": "ai-team",
   "name": "AI 團隊研討會（選裝）",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "updated": "2026-12-10",
   "description": "多個 AI 角色（主持人、系統企劃、玩家、市場分析、主程式）在聊天室輪流發言、互相回應與提問，主持人每輪小結，最後產出討論結論（討論模式）或可行性判定（評估模式）。每個角色一個長駐的 claude 程序（被 @ 才發言，平常只長輪詢不耗 token），Windows Terminal 一個視窗分割顯示所有角色；/bot 增刪角色 bot，聊天網頁把 bot 拉進房間也會自動啟動。需要另外架設的聊天服務（bot token、/api/mentions/wait、chat MCP），bot 可跨專案共用、各專案用自己的房間。角色檔與規則是 seed，安裝後歸專案所有。",
   "tags": [
