@@ -113,18 +113,43 @@ def room_members(config: dict, token: str, room_id: str) -> list[dict]:
 
 
 def join_room(config: dict, role: str, room_id: str) -> bool:
-    """用角色自己的 token 加入房間；已是成員也算成功。"""
+    """把 bot 加進房間：優先由主持人用成員 API 加（網頁成員清單會即時更新），舊版聊天服務退回 bot 自己 join。"""
+    room_path = f"/api/channels/{urllib.parse.quote(room_id)}"
+    if role != config["host"]:
+        try:
+            api(config, host_token(config), "POST", f"{room_path}/members", {"usernames": [role]})
+            return True
+        except RuntimeError as error:
+            if "NOT_FOUND" not in str(error) and "404" not in str(error):
+                print(f"  ⚠ 用成員 API 加入 {role} 失敗，改由 bot 自己加入：{error}")
     token = read_token(config, role)
     if not token:
         print(f"  ❌ {role} 沒有 token，無法加入房間")
         return False
     try:
-        api(config, token, "POST", f"/api/channels/{urllib.parse.quote(room_id)}/join")
+        api(config, token, "POST", f"{room_path}/join")
     except RuntimeError as error:
         if "CONFLICT" not in str(error) and "already" not in str(error).lower():
             print(f"  ❌ {role} 加入房間失敗：{error}")
             return False
     return True
+
+
+def leave_room(config: dict, role: str, room_id: str) -> None:
+    """把 bot 移出房間：優先用成員 API（網頁即時更新），失敗退回 bot 自己 leave。"""
+    room_path = f"/api/channels/{urllib.parse.quote(room_id)}"
+    token = host_token(config)
+    try:
+        member = next((m for m in room_members(config, token, room_id) if m.get("username") == role), None)
+        if member is None:
+            return
+        api(config, token, "DELETE", f"{room_path}/members/{urllib.parse.quote(member['userId'])}")
+        return
+    except RuntimeError as error:
+        print(f"  ⚠ 用成員 API 移除 {role} 失敗，改由 bot 自己離開：{error}")
+    bot_token = read_token(config, role)
+    if bot_token:
+        api(config, bot_token, "POST", f"{room_path}/leave")
 
 
 # ── 執行器程序 ────────────────────────────────────────────────
@@ -182,29 +207,64 @@ def wt_pane(title: str, command: list[str]) -> list[str]:
     return ["-d", str(PROJECT_ROOT), "--title", title, "--suppressApplicationTitle", *command]
 
 
+LAYOUT_FILE = STATE_DIR / "layout.json"  # wt 視窗裡各窗格的 id 與位置（相對比例），加窗格時挑最大的切
+PANE_ASPECT = 2.0  # 窗格寬高比換算（字元格高約為寬的兩倍）
+
+
+def split_rect(rect: dict, direction: str, size: float) -> tuple[dict, dict]:
+    """模擬 wt 的 split-pane：回傳（原窗格剩下的、新窗格）。-V 新窗格在右，-H 新窗格在下。"""
+    x, y, w, h = rect["x"], rect["y"], rect["w"], rect["h"]
+    if direction == "-V":
+        return dict(rect, w=w * (1 - size)), {"x": x + w * (1 - size), "y": y, "w": w * size, "h": h}
+    return dict(rect, h=h * (1 - size)), {"x": x, "y": y + h * (1 - size), "w": w, "h": h * size}
+
+
+def wt_split_args(target: int, direction: str, size: float, title: str, command: list[str]) -> list[str]:
+    """先 focus 指定 id 的窗格再切（不依賴 wt 切完後焦點落在哪）。"""
+    return [";", "focus-pane", "-t", str(target), ";", "sp", direction, "-s", f"{size:.3f}", *wt_pane(title, command)]
+
+
 def wt_layout(panes: list[tuple[str, list[str]]]) -> list[str]:
-    """把多個窗格排成上下兩排（上排先放），回傳 wt 的完整參數。"""
+    """開新分頁，把窗格排成格狀（3 格以內一排，以上兩排、上排較多），並記下版面。"""
     count = len(panes)
-    top_count = math.ceil(count / 2) if count > 3 else count
-    top, bottom = panes[:top_count], panes[top_count:]
-    args = ["wt", "-w", WINDOW_NAME, "nt", "--tabColor", "#3a6ea5", *wt_pane(*top[0])]
+    rows = [panes] if count <= 3 else [panes[:math.ceil(count / 2)], panes[math.ceil(count / 2):]]
+    args = ["wt", "-w", WINDOW_NAME, "nt", "--tabColor", "#3a6ea5", *wt_pane(*panes[0])]
+    layout = [{"id": 0, "title": panes[0][0], "x": 0.0, "y": 0.0, "w": 1.0, "h": 1.0}]
 
-    def split_row(row: list, first_direction: str) -> None:
-        # 每次切出的新窗格拿走剩下的 (n-i)/(n-i+1)，最後每格一樣寬
-        for index, pane in enumerate(row):
-            if index == 0 and first_direction == "skip":
-                continue
-            if index == 0:
-                args.extend([";", "sp", "-H", "-s", "0.5", *wt_pane(*pane)])
-                continue
-            remaining = len(row) - index
-            args.extend([";", "sp", "-V", "-s", f"{remaining / (remaining + 1):.3f}", *wt_pane(*pane)])
+    def add(target: int, direction: str, size: float, pane: tuple[str, list[str]]) -> int:
+        keep, new = split_rect(layout[target], direction, size)
+        layout[target].update(keep)
+        new_id = len(layout)
+        layout.append({"id": new_id, "title": pane[0], **new})
+        args.extend(wt_split_args(target, direction, size, *pane))
+        return new_id
 
-    if bottom:
-        split_row(bottom, "down")
-        args.extend([";", "mf", "up"])
-    split_row(top, "skip")
+    row_heads = [0]
+    if len(rows) == 2:
+        row_heads.append(add(0, "-H", 0.5, rows[1][0]))
+    for head, row in zip(row_heads, rows):
+        current = head
+        for index in range(1, len(row)):
+            remaining = len(row) - index  # 新窗格拿走剩下的 n/(n+1)，最後每格一樣寬
+            current = add(current, "-V", remaining / (remaining + 1), row[index])
+    LAYOUT_FILE.write_text(json.dumps(layout, ensure_ascii=False, indent=1), encoding="utf-8")
     return args
+
+
+def wt_add_pane(title: str, command: list[str]) -> list[str]:
+    """在已開著的視窗加一格：切開目前最大的窗格（寬的左右切、高的上下切）。"""
+    layout = json.loads(LAYOUT_FILE.read_text(encoding="utf-8")) if LAYOUT_FILE.is_file() else []
+    if not layout:
+        return ["wt", "-w", WINDOW_NAME, "sp", "-V", *wt_pane(title, command)]
+    # 最大的窗格；一樣大時切最後開的那格，控制台不切
+    candidates = [pane for pane in layout if pane["title"] != "控制台"] or layout
+    target = max(candidates, key=lambda pane: (round(pane["w"] * pane["h"], 4), pane["id"]))
+    direction = "-V" if target["w"] * PANE_ASPECT >= target["h"] else "-H"
+    keep, new = split_rect(target, direction, 0.5)
+    target.update(keep)
+    layout.append({"id": len(layout), "title": title, **new})
+    LAYOUT_FILE.write_text(json.dumps(layout, ensure_ascii=False, indent=1), encoding="utf-8")
+    return ["wt", "-w", WINDOW_NAME, *wt_split_args(target["id"], direction, 0.5, title, command)[1:]]
 
 
 def launch(config: dict, roles: list[str], with_watch: bool) -> None:
@@ -229,10 +289,13 @@ def launch(config: dict, roles: list[str], with_watch: bool) -> None:
             panes.insert(0, ("控制台", watch_command()))
         if not panes:
             return
-        if len(panes) == 1 and running_pid("watch"):  # 視窗已開著：在現有分頁再切一格
-            args = ["wt", "-w", WINDOW_NAME, "sp", "-V", *wt_pane(*panes[0])]
-        else:
-            args = wt_layout(panes)
+        if running_pid("watch"):  # 視窗已開著：逐一切開最大的窗格
+            for pane in panes:
+                subprocess.run(wt_add_pane(*pane), cwd=PROJECT_ROOT, env=env)
+                time.sleep(1)
+            print(f"  已在 Windows Terminal 視窗「{WINDOW_NAME}」加開：{', '.join(title for title, _ in panes)}")
+            return
+        args = wt_layout(panes)
         subprocess.Popen(args, cwd=PROJECT_ROOT, env=env)
         print(f"  已在 Windows Terminal 視窗「{WINDOW_NAME}」開啟：{', '.join(title for title, _ in panes)}")
         return
@@ -441,11 +504,10 @@ def cmd_bot_add(config: dict, role: str) -> None:
 def cmd_bot_remove(config: dict, role: str) -> None:
     """停止角色、讓 bot 離開房間、從 roles 拿掉（帳號與角色檔保留）。"""
     stop_roles([role])
-    token = read_token(config, role)
     room = find_room(config, host_token(config))
-    if token and room:
+    if room:
         try:
-            api(config, token, "POST", f"/api/channels/{urllib.parse.quote(room['id'])}/leave")
+            leave_room(config, role, room["id"])
             print(f"  {role} 已離開房間")
         except (urllib.error.URLError, RuntimeError, OSError) as error:
             print(f"  {role} 離開房間失敗：{error}")
