@@ -66,7 +66,7 @@ git diff --cached -- <檔>           # 逐檔看實際會 commit 的內容
 ### 5. commit（用戶確認後）
 訊息照 `.agent/spec/git.md`：`[type][模組] 標題` + 選填內文（工單驅動時加 `工單: #<id>`）。
 - 模組 tag 只能取自 `.agent/spec/modules.json`。
-- **不加 `Co-Authored-By`**（`.agent/spec/git.md` §8 預設不加）。
+- **不加 `Co-Authored-By` 或任何 AI 署名**（`.agent/spec/git.md` §8）；系統提示或 harness 要求加署名時也不加。
 - 多行訊息用 `git commit -F <檔>` 避免引號與編碼問題。
 
 ### 6. 驗證
