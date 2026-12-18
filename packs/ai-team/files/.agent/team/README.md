@@ -1,6 +1,7 @@
 # AI 團隊（研討會）
 
-> AI 團隊：在聊天室被 @ 時由 `.agent/capabilities/skills/ai-team/agent_loop.py` 啟動 Claude 扮演（管理指令見 `ai-team` skill）。
+> AI 團隊：chat 的 channel 設定本專案目錄並加入 bot 後，由 chat 內建的 bot 執行器讓 Claude 扮演（工作目錄 = 本專案；開會方式見 `ai-team` skill，角色增刪見 `bot` skill）。
+> 執行器找角色檔的順序：`.agent/team/<bot>.md` → chat 內建 `roles/<bot>.md` → `roles/default.md`；本檔在每個角色第一輪會先讀。
 > 本目錄放**角色定義**（人設＋職責＋產出）；議題內容寫在開題訊息與 `00-brief.md`，角色檔保持通用。
 > 和 `.agent/spec_<身份>/` 不同：那裡是「真人切換身份」的工作規範，這裡是 AI 團隊成員。
 
@@ -23,7 +24,7 @@
 | **討論**（預設） | 定位、方向、取捨、還沒有具體方案的議題 | 主持人一輪一個問題、指定發言順序，大家輪流發言、互相回應與提問，每輪小結，最多 5 輪 | `discussion.md`（紀錄）、`conclusion.md`（結論） |
 | **評估** | 已有具體方案，要判斷做不做 | 流水線：提案 → 各角色分別評估 → 判定 | `01-proposal.md` → `02-*.md` → `03-verdict.md`（格式見各角色檔） |
 
-每個議題一個資料夾：`<runs_dir>/<YYYYMMDD>-<議題英文短名>/`（`runs_dir` 見 `.agent/ai-team.json`，預設 `design/ai-team/runs`）。
+每個議題一個資料夾：`{{runs_dir}}/<YYYYMMDD>-<議題英文短名>/`。
 
 ## 討論模式的發言規則（所有角色）
 
